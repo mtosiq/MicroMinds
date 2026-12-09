@@ -1,9 +1,37 @@
 # MicroMinds
 
+## Architecture
+
+Application code uses MVVM with Provider for viewmodel state:
+
+- `lib/src/models/` contains domain/data models.
+- `lib/src/services/` wraps external services such as Firebase Auth and recipe APIs.
+- `lib/src/viewmodels/` owns screen state and application operations.
+- `lib/src/views/` contains presentation widgets, grouped by feature.
+- `lib/theme/` contains shared app styling.
+
+Views call viewmodels through Provider; viewmodels use services and expose
+state to the views. `main.dart` initializes dependencies and registers the
+app-wide viewmodels.
+
+## App features
+
+- Recipe discovery and search use TheMealDB and require an internet connection.
+- Recipe details can be saved or added to cooking history.
+- Pantry, meal plan, grocery list, workout notes, dietary preferences, and
+  notification inbox are stored locally with shared preferences.
+- Water intake is tracked locally and resets each day.
+- The recipe helper uses Groq for cooking and recipe conversations. Set
+  `GROQ_API_KEY` with
+  `flutter run --dart-define=GROQ_API_KEY=your_api_key` to enable it. A key
+  embedded in a client app can be extracted; use a backend proxy for production
+  apps rather than shipping a Groq API key in the app.
+
 ## Firebase setup
 
 - Enable **Email/Password** in Firebase Authentication to use sign-up, sign-in,
   password reset, and sign-out.
+  
 - The FlutterFire options and Android Firebase config are for the configured
   Firebase project. Reconfigure them with FlutterFire CLI when using another
   project. iOS also needs its matching `GoogleService-Info.plist` added to the

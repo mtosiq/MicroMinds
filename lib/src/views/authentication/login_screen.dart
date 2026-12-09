@@ -1,11 +1,13 @@
-import 'package:MicroMinds/src/forgetscreen.dart';
-import 'package:MicroMinds/src/signup.dart';
+import 'package:MicroMinds/src/views/authentication/forgot_password_screen.dart';
+import 'package:MicroMinds/src/views/authentication/signup_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:MicroMinds/src/views/Navigation_Screen.dart';
-import 'package:MicroMinds/src/providers/app_state.dart';
+import 'package:MicroMinds/src/viewmodels/app_state.dart';
+import 'package:MicroMinds/src/viewmodels/auth_view_model.dart';
+import 'package:MicroMinds/src/viewmodels/notification_view_model.dart';
 import 'package:MicroMinds/theme/app_theme.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -18,8 +20,25 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> with ThemeColors {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
-  bool isSigningIn = false;
 
+  void _showGoogleSignInInfo() {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Google sign-in'),
+        content: const Text(
+          'Google sign-in is not configured for this Firebase project yet. '
+          'Use your email and password to sign in.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
   @override
   void dispose() {
     emailController.dispose();
@@ -38,13 +57,30 @@ class _LoginScreenState extends State<LoginScreen> with ThemeColors {
       return;
     }
 
-    setState(() => isSigningIn = true);
+    final authViewModel = context.read<AuthViewModel>();
+    final notificationViewModel = context.read<NotificationViewModel>();
     try {
-      await FirebaseAuth.instance.signInWithEmailAndPassword(
+      await authViewModel.signIn(
         email: emailController.text.trim(),
         password: passwordController.text,
       );
-      if (!mounted) return;
+          try {
+            await notificationViewModel.addNotification(
+              'Signed in',
+              'You signed in successfully.',
+            );
+          } catch (error) {
+            if (!mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Signed in, but could not save notification: $error'),
+              ),
+            );
+          }
+          if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Signed in successfully.')),
+      );
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (_) => const MainNavigation()),
@@ -52,28 +88,9 @@ class _LoginScreenState extends State<LoginScreen> with ThemeColors {
     } on FirebaseAuthException catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_authErrorMessage(error))),
+          SnackBar(content: Text(authViewModel.loginErrorMessage(error))),
         );
       }
-    } finally {
-      if (mounted) setState(() => isSigningIn = false);
-    }
-  }
-
-  String _authErrorMessage(FirebaseAuthException error) {
-    switch (error.code) {
-      case 'invalid-email':
-        return 'Please enter a valid email address.';
-      case 'user-not-found':
-      case 'wrong-password':
-      case 'invalid-credential':
-        return 'The email or password is incorrect.';
-      case 'user-disabled':
-        return 'This account has been disabled.';
-      case 'too-many-requests':
-        return 'Too many attempts. Please try again later.';
-      default:
-        return error.message ?? 'Unable to sign in. Please try again.';
     }
   }
 
@@ -187,15 +204,19 @@ class _LoginScreenState extends State<LoginScreen> with ThemeColors {
                 hint: "Enter your password",
                 icon: Icons.lock_outline,
                 obscure:
-                    context.watch<PasswordVisibilityProvider>().obscurePassword,
+                    context
+                        .watch<PasswordVisibilityViewModel>()
+                        .obscurePassword,
                 suffix: IconButton(
                   onPressed: () {
                     context
-                        .read<PasswordVisibilityProvider>()
+                        .read<PasswordVisibilityViewModel>()
                         .togglePasswordVisibility();
                   },
                   icon: Icon(
-                    context.watch<PasswordVisibilityProvider>().obscurePassword
+                    context
+                        .watch<PasswordVisibilityViewModel>()
+                        .obscurePassword
                         ? Icons.visibility_outlined
                         : Icons.visibility_off_outlined,
                     color: Colors.grey,
@@ -235,7 +256,9 @@ class _LoginScreenState extends State<LoginScreen> with ThemeColors {
                 width: double.infinity,
                 height: 54,
                 child: ElevatedButton(
-                  onPressed: isSigningIn ? null : login,
+                  onPressed: context.watch<AuthViewModel>().isLoading
+                      ? null
+                      : login,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: orange,
                     elevation: 0,
@@ -243,7 +266,7 @@ class _LoginScreenState extends State<LoginScreen> with ThemeColors {
                       borderRadius: BorderRadius.circular(17),
                     ),
                   ),
-                  child: isSigningIn
+                  child: context.watch<AuthViewModel>().isLoading
                       ? const SizedBox(
                           height: 22,
                           width: 22,
@@ -387,37 +410,38 @@ class _LoginScreenState extends State<LoginScreen> with ThemeColors {
     required String icon,
     required String text,
   }) {
-    return Container(
+    return SizedBox(
       height: 52,
       width: double.infinity,
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: Colors.white.withOpacity(.06),
+      child: OutlinedButton(
+        onPressed: _showGoogleSignInInfo,
+        style: OutlinedButton.styleFrom(
+          side: BorderSide(color: Colors.white.withOpacity(.06)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            icon,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              icon,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
             ),
-          ),
-          const SizedBox(width: 10),
-          Text(
-            text,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
+            const SizedBox(width: 10),
+            Text(
+              text,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

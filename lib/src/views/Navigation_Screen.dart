@@ -6,7 +6,7 @@ import 'package:MicroMinds/src/views/nutrition.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../providers/app_state.dart';
+import '../viewmodels/app_state.dart';
 
 class MainNavigation extends StatefulWidget {
   const MainNavigation({super.key});
@@ -25,15 +25,18 @@ class _MainNavigationState extends State<MainNavigation> {
 
   @override
   Widget build(BuildContext context) {
-    final navigation = context.watch<NavigationProvider>();
+    final navigation = context.watch<NavigationViewModel>();
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: screens[navigation.currentIndex],
+      body: IndexedStack(
+        index: navigation.currentIndex,
+        children: screens,
+      ),
       bottomNavigationBar: CustomBottomBar(
         currentIndex: navigation.currentIndex,
         onTap: (value) {
-          context.read<NavigationProvider>().setIndex(value);
+          context.read<NavigationViewModel>().setIndex(value);
         },
       ),
     );

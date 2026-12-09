@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:MicroMinds/theme/app_theme.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:provider/provider.dart';
 import 'package:MicroMinds/src/views/Navigation_Screen.dart';
-import 'package:MicroMinds/src/views/Authentication%20Screens/loginScreen.dart';
+import 'package:MicroMinds/src/views/authentication/login_screen.dart';
+import 'package:MicroMinds/src/viewmodels/auth_view_model.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -146,7 +147,7 @@ class _SplashScreenState extends State<SplashScreen>
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
-        builder: (context) => FirebaseAuth.instance.currentUser == null
+        builder: (context) => context.read<AuthViewModel>().currentUser == null
             ? const LoginScreen()
             : const MainNavigation(),
       ),

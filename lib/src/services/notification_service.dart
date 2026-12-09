@@ -27,7 +27,9 @@ class FirebaseMessagingService {
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   }
 
-  Future<void> initialize() async {
+  Future<void> initialize({
+    required Future<void> Function(String title, String body) onNotification,
+  }) async {
     if (_initialized || kIsWeb) return;
 
     try {
@@ -41,19 +43,28 @@ class FirebaseMessagingService {
         debugPrint('Notification permission was denied.');
       }
 
-      await _messaging.getToken();
+      final token = await _messaging.getToken();
+      debugPrint(
+        token == null
+            ? 'FCM registration token is unavailable.'
+            : 'FCM registration token acquired.',
+      );
       _messaging.onTokenRefresh.listen(
         (_) => debugPrint('FCM registration token refreshed.'),
         onError: (Object error) {
           debugPrint('FCM token refresh failed: $error');
         },
       );
-      FirebaseMessaging.onMessage.listen(_showForegroundMessage);
-      FirebaseMessaging.onMessageOpenedApp.listen(_showOpenedMessage);
+      FirebaseMessaging.onMessage.listen(
+        (message) => _handleMessage(message, onNotification),
+      );
+      FirebaseMessaging.onMessageOpenedApp.listen(
+        (message) => _handleMessage(message, onNotification),
+      );
 
       final initialMessage = await _messaging.getInitialMessage();
       if (initialMessage != null) {
-        _showOpenedMessage(initialMessage);
+        await _handleMessage(initialMessage, onNotification);
       }
 
       _initialized = true;
@@ -72,22 +83,27 @@ class FirebaseMessagingService {
 
   Future<String?> getToken() => _messaging.getToken();
 
-  void _showForegroundMessage(RemoteMessage message) {
+  Future<void> _handleMessage(
+    RemoteMessage message,
+    Future<void> Function(String title, String body) onNotification,
+  ) async {
     final notification = message.notification;
-    final text = notification?.body ?? notification?.title;
-    if (text == null || text.isEmpty) return;
+    final title = notification?.title ?? message.data['title']?.toString();
+    final body = notification?.body ?? message.data['body']?.toString();
+    if ((title == null || title.isEmpty) &&
+        (body == null || body.isEmpty)) {
+      return;
+    }
 
+    final displayTitle = title?.isNotEmpty == true ? title! : 'New notification';
+    final displayBody = body ?? '';
+    await onNotification(displayTitle, displayBody);
     scaffoldMessengerKey.currentState?.showSnackBar(
-      SnackBar(content: Text(text)),
-    );
-  }
-
-  void _showOpenedMessage(RemoteMessage message) {
-    final title = message.notification?.title;
-    if (title == null || title.isEmpty) return;
-
-    scaffoldMessengerKey.currentState?.showSnackBar(
-      SnackBar(content: Text(title)),
+      SnackBar(
+        content: Text(
+          displayBody.isEmpty ? displayTitle : '$displayTitle: $displayBody',
+        ),
+      ),
     );
   }
 }

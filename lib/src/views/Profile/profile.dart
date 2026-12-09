@@ -1,530 +1,324 @@
-import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import '../Authentication Screens/loginScreen.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
 import '../../../theme/app_theme.dart';
+import '../../viewmodels/auth_view_model.dart';
+import '../../viewmodels/kitchen_view_model.dart';
+import '../../viewmodels/notification_view_model.dart';
+import '../authentication/login_screen.dart';
+import '../kitchen/collection_screen.dart';
+import '../notifications/notifications_screen.dart';
 
 class ProfilePage extends StatelessWidget with ThemeColors {
   const ProfilePage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
+    final user = context.watch<AuthViewModel>().currentUser;
+    final kitchen = context.watch<KitchenViewModel>();
+    final unread = context.watch<NotificationViewModel>().unreadCount;
+    final name = user?.displayName?.trim().isNotEmpty == true
+        ? user!.displayName!.trim()
+        : 'Food lover';
+
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 20),
-
-              /// HEADER
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    "Profile",
-                    style: TextStyle(
+      appBar: AppBar(title: const Text('Profile')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: cardColor,
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: Column(
+              children: [
+                CircleAvatar(
+                  radius: 43,
+                  backgroundColor: purple,
+                  child: Text(
+                    name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+                    style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 25,
+                      fontSize: 30,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  Container(
-                    height: 42,
-                    width: 42,
-                    decoration: BoxDecoration(
-                      color: cardColor,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.settings_outlined,
-                      color: Colors.white,
-                      size: 21,
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 25),
-
-              /// PROFILE CARD
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: cardColor,
-                  borderRadius: BorderRadius.circular(25),
                 ),
-                child: Column(
-                  children: [
-                    /// PROFILE IMAGE
-                    Container(
-                      height: 90,
-                      width: 90,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          colors: [
-                            orange,
-                            purple,
-                          ],
-                        ),
-                      ),
-                      padding: const EdgeInsets.all(3),
-                      child: const CircleAvatar(
-                        backgroundColor: AppColors.border,
-                        child: Icon(
-                          Icons.person,
-                          color: Colors.white,
-                          size: 45,
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 14),
-
-                    Text(
-                      user?.displayName ?? user?.email ?? "Your profile",
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 21,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-
-                    const SizedBox(height: 5),
-
-                    Text(
-                      user?.email ?? "Food lover • Home chef",
-                      style: TextStyle(
-                        color: Colors.grey.shade400,
-                        fontSize: 13,
-                      ),
-                    ),
-
-                    const SizedBox(height: 18),
-
-                    /// EDIT PROFILE BUTTON
-                    SizedBox(
-                      width: double.infinity,
-                      height: 45,
-                      child: ElevatedButton(
-                        onPressed: () {
-                          // Open edit profile page
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white.withOpacity(.08),
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(15),
-                          ),
-                        ),
-                        child: const Text(
-                          "Edit Profile",
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 25),
-
-              /// STATS
-              Row(
-                children: [
-                  Expanded(
-                    child: _buildStatCard(
-                      icon: Icons.stars,
-                      value: "420",
-                      title: "Points",
-                      color: purple,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _buildStatCard(
-                      icon: Icons.bookmark,
-                      value: "28",
-                      title: "Saved",
-                      color: orange,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _buildStatCard(
-                      icon: Icons.restaurant,
-                      value: "16",
-                      title: "Cooked",
-                      color: AppColors.green,
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 30),
-
-              /// YOUR KITCHEN
-              const Text(
-                "Your Kitchen",
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-
-              const SizedBox(height: 15),
-
-              _buildMenuTile(
-                icon: Icons.bookmark_outline,
-                title: "Saved Recipes",
-                subtitle: "28 recipes saved",
-                color: purple,
-                onTap: () {
-                  // Open saved recipes
-                },
-              ),
-
-              const SizedBox(height: 10),
-
-              _buildMenuTile(
-                icon: Icons.history,
-                title: "Cooking History",
-                subtitle: "See what you've cooked",
-                color: orange,
-                onTap: () {
-                  // Open cooking history
-                },
-              ),
-
-              const SizedBox(height: 10),
-
-              _buildMenuTile(
-                icon: Icons.inventory_2_outlined,
-                title: "My Pantry",
-                subtitle: "Manage your ingredients",
-                color: AppColors.green,
-                onTap: () {
-                  // Open pantry
-                },
-              ),
-
-              const SizedBox(height: 28),
-
-              /// PREFERENCES
-              const Text(
-                "Preferences",
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-
-              const SizedBox(height: 15),
-
-              _buildMenuTile(
-                icon: Icons.favorite_outline,
-                title: "Dietary Preferences",
-                subtitle: "Vegetarian, allergies & more",
-                color: AppColors.pink,
-                onTap: () {
-                  // Open dietary preferences
-                },
-              ),
-
-              const SizedBox(height: 10),
-
-              _buildMenuTile(
-                icon: Icons.notifications_none,
-                title: "Notifications",
-                subtitle: "Manage your notifications",
-                color: AppColors.yellow,
-                onTap: () {
-                  // Open notification settings
-                },
-              ),
-
-              const SizedBox(height: 10),
-
-              _buildMenuTile(
-                icon: Icons.dark_mode_outlined,
-                title: "Appearance",
-                subtitle: "Dark mode",
-                color: AppColors.indigo,
-                trailing: Switch(
-                  value: true,
-                  onChanged: (value) {},
-                  activeColor: purple,
-                  activeTrackColor: purple.withOpacity(.3),
-                ),
-                onTap: () {},
-              ),
-
-              const SizedBox(height: 28),
-
-              /// SUPPORT
-              const Text(
-                "Support",
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-
-              const SizedBox(height: 15),
-
-              _buildMenuTile(
-                icon: Icons.help_outline,
-                title: "Help & Support",
-                subtitle: "Get help with the app",
-                color: AppColors.blue,
-                onTap: () {
-                  // Open help
-                },
-              ),
-
-              const SizedBox(height: 10),
-
-              _buildMenuTile(
-                icon: Icons.info_outline,
-                title: "About",
-                subtitle: "Version 1.0.0",
-                color: Colors.grey,
-                onTap: () {
-                  // Open about
-                },
-              ),
-
-              const SizedBox(height: 25),
-
-              /// LOGOUT BUTTON
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: OutlinedButton.icon(
-                  onPressed: () {
-                    _showLogoutDialog(context);
-                  },
-                  icon: const Icon(
-                    Icons.logout,
-                    color: Colors.redAccent,
-                  ),
-                  label: const Text(
-                    "Log Out",
-                    style: TextStyle(
-                      color: Colors.redAccent,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    side: BorderSide(
-                      color: Colors.redAccent.withOpacity(.25),
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(17),
-                    ),
+                const SizedBox(height: 12),
+                Text(
+                  name,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 21,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-              ),
-
-              const SizedBox(height: 30),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// STAT CARD
-  Widget _buildStatCard({
-    required IconData icon,
-    required String value,
-    required String title,
-    required Color color,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        vertical: 16,
-        horizontal: 8,
-      ),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        children: [
-          Icon(
-            icon,
-            color: color,
-            size: 21,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
+                const SizedBox(height: 4),
+                Text(
+                  user?.email ?? 'Signed-in profile',
+                  style: TextStyle(color: Colors.grey.shade400),
+                ),
+                const SizedBox(height: 15),
+                OutlinedButton.icon(
+                  onPressed: () => _editProfile(context, name),
+                  icon: const Icon(Icons.edit_outlined),
+                  label: const Text('Edit name'),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 3),
-          Text(
-            title,
-            style: const TextStyle(
-              color: Colors.grey,
-              fontSize: 11,
+          const SizedBox(height: 22),
+          _section('My kitchen'),
+          _tile(
+            context,
+            Icons.bookmark_outline,
+            'Saved recipes',
+            '${kitchen.items('saved').length} saved',
+            () => _openCollection(context, 'Saved recipes', 'saved', 'Recipe'),
+          ),
+          _tile(
+            context,
+            Icons.history,
+            'Cooking history',
+            '${kitchen.items('history').length} cooked',
+            () =>
+                _openCollection(context, 'Cooking history', 'history', 'Dish'),
+          ),
+          _tile(
+            context,
+            Icons.inventory_2_outlined,
+            'My pantry',
+            '${kitchen.items('pantry').length} ingredients',
+            () => _openCollection(context, 'My pantry', 'pantry', 'Ingredient'),
+          ),
+          _tile(
+            context,
+            Icons.restaurant_menu,
+            'Meal plan',
+            '${kitchen.items('meal_plan').length} planned meals',
+            () => _openCollection(context, 'Meal plan', 'meal_plan', 'Meal'),
+          ),
+          const SizedBox(height: 16),
+          _section('Preferences'),
+          _tile(
+            context,
+            Icons.favorite_outline,
+            'Dietary preferences',
+            '${kitchen.items('dietary').length} preferences',
+            () => _openCollection(
+                context, 'Dietary preferences', 'dietary', 'Preference'),
+          ),
+          _tile(
+            context,
+            Icons.notifications_none,
+            'Notifications',
+            unread == 0 ? 'View your notification inbox' : '$unread unread',
+            () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const NotificationsScreen()),
             ),
+          ),
+          const SizedBox(height: 16),
+          _section('Support'),
+          _tile(
+            context,
+            Icons.help_outline,
+            'Help & support',
+            'How to use your recipe and kitchen lists',
+            () => _showHelp(context),
+          ),
+          _tile(
+            context,
+            Icons.info_outline,
+            'About MicroMinds',
+            'Version 1.0.0',
+            () => showAboutDialog(
+              context: context,
+              applicationName: 'MicroMinds',
+              applicationVersion: '1.0.0',
+              applicationLegalese: 'Food planning and recipe discovery.',
+            ),
+          ),
+          const SizedBox(height: 18),
+          OutlinedButton.icon(
+            onPressed: () => _confirmSignOut(context),
+            icon: const Icon(Icons.logout, color: AppColors.pink),
+            label: const Text('Sign out'),
           ),
         ],
       ),
     );
   }
 
-  /// MENU TILE
-  Widget _buildMenuTile({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required Color color,
-    required VoidCallback onTap,
-    Widget? trailing,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: cardColor,
-          borderRadius: BorderRadius.circular(18),
+  Widget _section(String title) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+        child: Text(
+          title,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 17,
+            fontWeight: FontWeight.bold,
+          ),
         ),
-        child: Row(
-          children: [
-            Container(
-              height: 43,
-              width: 43,
-              decoration: BoxDecoration(
-                color: color.withOpacity(.12),
-                borderRadius: BorderRadius.circular(13),
-              ),
-              child: Icon(
-                icon,
-                color: color,
-                size: 21,
-              ),
-            ),
-            const SizedBox(width: 13),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      color: Colors.grey,
-                      fontSize: 11,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            trailing ??
-                const Icon(
-                  Icons.chevron_right,
-                  color: Colors.grey,
-                  size: 20,
-                ),
-          ],
-        ),
+      );
+
+  Widget _tile(
+    BuildContext context,
+    IconData icon,
+    String title,
+    String subtitle,
+    VoidCallback onTap,
+  ) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        onTap: onTap,
+        leading: Icon(icon, color: orange),
+        title: Text(title, style: const TextStyle(color: Colors.white)),
+        subtitle: Text(subtitle),
+        trailing: const Icon(Icons.chevron_right),
       ),
     );
   }
 
-  /// LOGOUT DIALOG
-  void _showLogoutDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          backgroundColor: cardColor,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(22),
-          ),
-          title: const Text(
-            "Log Out?",
-            style: TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          content: const Text(
-            "Are you sure you want to log out?",
-            style: TextStyle(
-              color: Colors.grey,
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-              },
-              child: const Text(
-                "Cancel",
-                style: TextStyle(
-                  color: Colors.grey,
-                ),
-              ),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-                _signOut(context);
-              },
-              child: const Text(
-                "Log Out",
-                style: TextStyle(
-                  color: Colors.redAccent,
-                ),
-              ),
-            ),
-          ],
-        );
-      },
+  void _openCollection(
+    BuildContext context,
+    String title,
+    String key,
+    String hint,
+  ) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            CollectionScreen(title: title, listKey: key, addHint: hint),
+      ),
     );
   }
 
-  Future<void> _signOut(BuildContext context) async {
+  Future<void> _editProfile(BuildContext context, String currentName) async {
+    final controller = TextEditingController(
+      text: currentName == 'Food lover' ? '' : currentName,
+    );
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Edit profile name'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (value) => Navigator.pop(context, value),
+          decoration: const InputDecoration(labelText: 'Display name'),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, controller.text),
+              child: const Text('Save')),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (name == null || !context.mounted) return;
+    if (name.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter a name before saving.')),
+      );
+      return;
+    }
     try {
-      await FirebaseAuth.instance.signOut();
+      await context.read<AuthViewModel>().updateDisplayName(name.trim());
       if (!context.mounted) return;
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
-        (route) => false,
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profile name updated.')),
       );
     } on FirebaseAuthException catch (error) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(error.message ?? 'Unable to log out. Please try again.'),
+        SnackBar(content: Text(error.message ?? 'Unable to update your name.')),
+      );
+    } on Exception catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Unable to update your name: $error')),
+      );
+    }
+  }
+
+  void _showHelp(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Help & support'),
+        content: const Text(
+          'Search for recipes by name or ingredient. Save a recipe from its '
+          'details, add ingredients to your pantry or grocery list, and use '
+          'the meal plan and cooking history lists to keep track of your meals.',
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Got it'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirmSignOut(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sign out?'),
+        content: const Text('Are you sure you want to sign out?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Sign out'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    try {
+      final authViewModel = context.read<AuthViewModel>();
+      final notificationViewModel = context.read<NotificationViewModel>();
+      await authViewModel.signOut();
+      if (!context.mounted) return;
+      try {
+        await notificationViewModel.addNotification(
+          'Signed out',
+          'You signed out successfully.',
+        );
+      } catch (error) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content:
+                Text('Signed out, but could not save notification: $error'),
+          ),
+        );
+      }
+      if (!context.mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+        (_) => false,
+      );
+    } on FirebaseAuthException catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message ?? 'Unable to sign out.')),
       );
     }
   }

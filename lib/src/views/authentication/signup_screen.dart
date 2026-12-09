@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:MicroMinds/src/views/Navigation_Screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:MicroMinds/src/providers/app_state.dart';
+import 'package:MicroMinds/src/viewmodels/app_state.dart';
+import 'package:MicroMinds/src/viewmodels/auth_view_model.dart';
+import 'package:MicroMinds/src/viewmodels/notification_view_model.dart';
 import 'package:MicroMinds/theme/app_theme.dart';
 
 class SignupScreen extends StatefulWidget {
@@ -16,7 +18,25 @@ class _SignupScreenState extends State<SignupScreen> with ThemeColors {
   final nameController = TextEditingController();
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
-  bool isCreatingAccount = false;
+
+  void _showGoogleSignUpInfo() {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Google sign-up'),
+        content: const Text(
+          'Google sign-up is not configured for this Firebase project yet. '
+          'Create an account with your name, email, and password instead.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -38,15 +58,32 @@ class _SignupScreenState extends State<SignupScreen> with ThemeColors {
       return;
     }
 
-    setState(() => isCreatingAccount = true);
+    final authViewModel = context.read<AuthViewModel>();
+    final notificationViewModel = context.read<NotificationViewModel>();
     try {
-      final credential =
-          await FirebaseAuth.instance.createUserWithEmailAndPassword(
+      await authViewModel.createAccount(
+        name: nameController.text.trim(),
         email: emailController.text.trim(),
         password: passwordController.text,
       );
-      await credential.user?.updateDisplayName(nameController.text.trim());
-      if (!mounted) return;
+          try {
+            await notificationViewModel.addNotification(
+              'Account created',
+              'Your account was created successfully.',
+            );
+          } catch (error) {
+            if (!mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content:
+                    Text('Account created, but could not save notification: $error'),
+              ),
+            );
+          }
+          if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Account created successfully.')),
+      );
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(builder: (_) => const MainNavigation()),
@@ -55,26 +92,9 @@ class _SignupScreenState extends State<SignupScreen> with ThemeColors {
     } on FirebaseAuthException catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(_authErrorMessage(error))),
+          SnackBar(content: Text(authViewModel.signUpErrorMessage(error))),
         );
       }
-    } finally {
-      if (mounted) setState(() => isCreatingAccount = false);
-    }
-  }
-
-  String _authErrorMessage(FirebaseAuthException error) {
-    switch (error.code) {
-      case 'email-already-in-use':
-        return 'An account already exists for this email.';
-      case 'invalid-email':
-        return 'Please enter a valid email address.';
-      case 'weak-password':
-        return 'Choose a stronger password.';
-      case 'operation-not-allowed':
-        return 'Email and password sign-up is not enabled in Firebase.';
-      default:
-        return error.message ?? 'Unable to create your account. Please try again.';
     }
   }
 
@@ -155,16 +175,17 @@ class _SignupScreenState extends State<SignupScreen> with ThemeColors {
                 controller: passwordController,
                 hint: "Create a password",
                 icon: Icons.lock_outline,
-                obscure:
-                    context.watch<PasswordVisibilityProvider>().obscurePassword,
+                obscure: context
+                    .watch<PasswordVisibilityViewModel>()
+                    .obscurePassword,
                 suffix: IconButton(
                   onPressed: () {
                     context
-                        .read<PasswordVisibilityProvider>()
+                        .read<PasswordVisibilityViewModel>()
                         .togglePasswordVisibility();
                   },
                   icon: Icon(
-                    context.watch<PasswordVisibilityProvider>().obscurePassword
+                    context.watch<PasswordVisibilityViewModel>().obscurePassword
                         ? Icons.visibility_outlined
                         : Icons.visibility_off_outlined,
                     color: Colors.grey,
@@ -211,7 +232,9 @@ class _SignupScreenState extends State<SignupScreen> with ThemeColors {
                 height: 54,
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: isCreatingAccount ? null : createAccount,
+                  onPressed: context.watch<AuthViewModel>().isLoading
+                      ? null
+                      : createAccount,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: orange,
                     elevation: 0,
@@ -219,7 +242,7 @@ class _SignupScreenState extends State<SignupScreen> with ThemeColors {
                       borderRadius: BorderRadius.circular(17),
                     ),
                   ),
-                  child: isCreatingAccount
+                  child: context.watch<AuthViewModel>().isLoading
                       ? const SizedBox(
                           height: 22,
                           width: 22,
@@ -229,12 +252,12 @@ class _SignupScreenState extends State<SignupScreen> with ThemeColors {
                           ),
                         )
                       : const Text(
-                    "Create Account",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
+                          "Create Account",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                 ),
               ),
 
@@ -267,37 +290,33 @@ class _SignupScreenState extends State<SignupScreen> with ThemeColors {
 
               const SizedBox(height: 20),
 
-              Container(
+              SizedBox(
                 height: 52,
                 width: double.infinity,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).cardColor,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: Colors.white.withOpacity(.06),
+                child: OutlinedButton.icon(
+                  onPressed: _showGoogleSignUpInfo,
+                  icon: const Text(
+                    "G",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                ),
-                child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      "G",
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
+                  label: const Text(
+                    "Sign up with Google",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
                     ),
-                    SizedBox(width: 10),
-                    Text(
-                      "Sign up with Google",
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    side: BorderSide(color: Colors.white.withOpacity(.06)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
                     ),
-                  ],
+                  ),
                 ),
               ),
 

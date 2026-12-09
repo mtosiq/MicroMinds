@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-class PasswordVisibilityProvider extends ChangeNotifier {
+class PasswordVisibilityViewModel extends ChangeNotifier {
   bool _obscurePassword = true;
 
   bool get obscurePassword => _obscurePassword;
@@ -11,7 +11,7 @@ class PasswordVisibilityProvider extends ChangeNotifier {
   }
 }
 
-class NavigationProvider extends ChangeNotifier {
+class NavigationViewModel extends ChangeNotifier {
   int _currentIndex = 0;
 
   int get currentIndex => _currentIndex;
@@ -23,7 +23,7 @@ class NavigationProvider extends ChangeNotifier {
   }
 }
 
-class NutritionProvider extends ChangeNotifier {
+class NutritionViewModel extends ChangeNotifier {
   String _selectedGoal = 'Build Muscle';
 
   String get selectedGoal => _selectedGoal;
@@ -35,14 +35,10 @@ class NutritionProvider extends ChangeNotifier {
   }
 }
 
-class SearchProvider extends ChangeNotifier {
+class SearchViewModel extends ChangeNotifier {
   String _selectedGoal = 'All';
   String _query = '';
-  final List<String> _recentSearches = [
-    'Chicken pasta',
-    'High protein breakfast',
-    'Post workout meal',
-  ];
+  final List<String> _recentSearches = [];
 
   String get selectedGoal => _selectedGoal;
   String get query => _query;

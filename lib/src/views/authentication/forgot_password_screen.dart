@@ -1,5 +1,8 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../viewmodels/auth_view_model.dart';
 import 'package:MicroMinds/theme/app_theme.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
@@ -19,8 +22,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
     super.dispose();
   }
 
-  bool isSending = false;
-
   Future<void> sendResetLink() async {
     if (emailController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -31,25 +32,17 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
       return;
     }
 
-    setState(() => isSending = true);
+    final authViewModel = context.read<AuthViewModel>();
     try {
-      await FirebaseAuth.instance.sendPasswordResetEmail(
+      await authViewModel.sendPasswordResetEmail(
         email: emailController.text.trim(),
       );
     } on FirebaseAuthException catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            error.code == 'invalid-email'
-                ? 'Please enter a valid email address.'
-                : error.message ?? 'Unable to send the reset email.',
-          ),
-        ),
+        SnackBar(content: Text(authViewModel.passwordResetErrorMessage(error))),
       );
       return;
-    } finally {
-      if (mounted) setState(() => isSending = false);
     }
 
     if (!mounted) return;
@@ -236,7 +229,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                 height: 54,
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: isSending ? null : sendResetLink,
+                  onPressed: context.watch<AuthViewModel>().isLoading
+                      ? null
+                      : sendResetLink,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: orange,
                     elevation: 0,
@@ -244,7 +239,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen>
                       borderRadius: BorderRadius.circular(17),
                     ),
                   ),
-                  child: isSending
+                  child: context.watch<AuthViewModel>().isLoading
                       ? const SizedBox(
                           height: 22,
                           width: 22,
