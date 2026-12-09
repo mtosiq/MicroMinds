@@ -25,15 +25,15 @@ class CollectionScreen extends StatefulWidget {
 
 class _CollectionScreenState extends State<CollectionScreen> with ThemeColors {
   Future<void> _addItem() async {
-    final controller = TextEditingController();
+    var enteredValue = '';
     final value = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Add to ${widget.title}'),
         content: TextField(
-          controller: controller,
           autofocus: true,
           textInputAction: TextInputAction.done,
+          onChanged: (value) => enteredValue = value,
           onSubmitted: (value) => Navigator.pop(context, value),
           decoration: InputDecoration(hintText: widget.addHint),
         ),
@@ -43,13 +43,12 @@ class _CollectionScreenState extends State<CollectionScreen> with ThemeColors {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text),
+            onPressed: () => Navigator.pop(context, enteredValue),
             child: const Text('Add'),
           ),
         ],
       ),
     );
-    controller.dispose();
     if (value == null || !mounted) return;
     final text = value.trim();
     if (text.isEmpty) {

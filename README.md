@@ -21,11 +21,13 @@ app-wide viewmodels.
 - Pantry, meal plan, grocery list, workout notes, dietary preferences, and
   notification inbox are stored locally with shared preferences.
 - Water intake is tracked locally and resets each day.
-- The recipe helper uses Groq for cooking and recipe conversations. Set
-  `GROQ_API_KEY` with
-  `flutter run --dart-define=GROQ_API_KEY=your_api_key` to enable it. A key
-  embedded in a client app can be extracted; use a backend proxy for production
-  apps rather than shipping a Groq API key in the app.
+- The recipe helper uses Groq for cooking and recipe conversations. Add your
+  key to `.env` as JSON, for example
+  `{"GROQ_API_KEY":"your_api_key"}`, then run
+  `flutter run --dart-define-from-file=.env`. In VS Code, select
+  `MicroMinds (Groq)` in Run and Debug. `.env` is ignored by Git. A key embedded
+  in a client app can be extracted; use a backend proxy for production apps
+  rather than shipping a Groq API key in the app.
 
 ## Firebase setup
 
@@ -36,6 +38,11 @@ app-wide viewmodels.
   Firebase project. Reconfigure them with FlutterFire CLI when using another
   project. iOS also needs its matching `GoogleService-Info.plist` added to the
   Runner target in Xcode.
+- The app connects authenticated users' kitchen collections and daily water
+  intake to the `foodrecipe-c1c33-default-rtdb` Realtime Database at
+  `users/{uid}/kitchen`. Signed-out kitchen data remains on-device. Deploy the
+  included owner-only rules with
+  `firebase deploy --only database --project foodrecipe-c1c33`.
 - FCM requests notification permission at runtime, registers for a messaging
   token, handles foreground and opened notifications, and registers a
   background message handler. Configure APNs credentials in Firebase for iOS

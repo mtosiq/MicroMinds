@@ -35,7 +35,7 @@ void main() {
         'https://api.groq.com/openai/v1/chat/completions');
     expect(capturedRequest.headers['Authorization'], 'Bearer test-key');
     final body = jsonDecode(capturedRequest.body) as Map<String, dynamic>;
-    expect(body['model'], 'llama-3.3-70b-versatile');
+    expect(body['model'], 'openai/gpt-oss-20b');
     expect((body['messages'] as List).last, {
       'role': 'user',
       'content': 'How can I improve pasta?',
@@ -56,6 +56,35 @@ void main() {
           (error) => error.message,
           'message',
           contains('rejected the API key'),
+        ),
+      ),
+    );
+  });
+
+  test('includes Groq details for a model or endpoint 404', () async {
+    final service = GroqChatService(
+      apiKey: 'test-key',
+      client: MockClient(
+        (_) async => http.Response(
+          jsonEncode({
+            'error': {'message': 'The model is not available to this account.'},
+          }),
+          404,
+        ),
+      ),
+    );
+    addTearDown(service.close);
+
+    expect(
+      () => service.sendMessage(const []),
+      throwsA(
+        isA<GroqApiException>().having(
+          (error) => error.message,
+          'message',
+          allOf(
+            contains('Groq returned 404'),
+            contains('not available to this account'),
+          ),
         ),
       ),
     );

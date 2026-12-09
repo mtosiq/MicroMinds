@@ -14,6 +14,7 @@ import 'src/viewmodels/kitchen_view_model.dart';
 import 'src/viewmodels/meal_view_model.dart';
 import 'src/viewmodels/notification_view_model.dart';
 import 'theme/app_theme.dart';
+import 'src/services/firebase_kitchen_store.dart';
 import 'src/services/meal_api_service.dart';
 
 Future<void> main() async {
@@ -24,7 +25,9 @@ Future<void> main() async {
   FirebaseMessagingService.registerBackgroundHandler();
   final notificationViewModel = NotificationViewModel();
   await notificationViewModel.initialize();
-  final kitchenViewModel = KitchenViewModel();
+  final kitchenViewModel = KitchenViewModel(
+    remoteStore: FirebaseKitchenStore(),
+  );
   await kitchenViewModel.initialize();
   runApp(
     MultiProvider(

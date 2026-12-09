@@ -73,6 +73,14 @@ class ProfilePage extends StatelessWidget with ThemeColors {
           ),
           const SizedBox(height: 22),
           _section('My kitchen'),
+          if (kitchen.syncError != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                'Kitchen sync issue: ${kitchen.syncError}',
+                style: TextStyle(color: Colors.orange.shade300),
+              ),
+            ),
           _tile(
             context,
             Icons.bookmark_outline,
@@ -201,18 +209,17 @@ class ProfilePage extends StatelessWidget with ThemeColors {
   }
 
   Future<void> _editProfile(BuildContext context, String currentName) async {
-    final controller = TextEditingController(
-      text: currentName == 'Food lover' ? '' : currentName,
-    );
+    var enteredName = currentName == 'Food lover' ? '' : currentName;
     final name = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Edit profile name'),
-        content: TextField(
-          controller: controller,
+        content: TextFormField(
+          initialValue: enteredName,
           autofocus: true,
           textInputAction: TextInputAction.done,
-          onSubmitted: (value) => Navigator.pop(context, value),
+          onChanged: (value) => enteredName = value,
+          onFieldSubmitted: (value) => Navigator.pop(context, value),
           decoration: const InputDecoration(labelText: 'Display name'),
         ),
         actions: [
@@ -220,12 +227,11 @@ class ProfilePage extends StatelessWidget with ThemeColors {
               onPressed: () => Navigator.pop(context),
               child: const Text('Cancel')),
           FilledButton(
-              onPressed: () => Navigator.pop(context, controller.text),
+              onPressed: () => Navigator.pop(context, enteredName),
               child: const Text('Save')),
         ],
       ),
     );
-    controller.dispose();
     if (name == null || !context.mounted) return;
     if (name.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
